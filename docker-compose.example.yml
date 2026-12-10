@@ -1,0 +1,38 @@
+# Sidecar pattern: pqproxy terminates TLS (with hybrid post-quantum key
+# exchange) in front of an unmodified legacy app. The app is only reachable
+# through pqproxy; its plain-HTTP port is never published.
+#
+#   docker compose -f docker-compose.example.yml up --build
+#   curl -k https://localhost:8443/        # -k only because of the demo cert
+#
+# Put your certificate and key in ./tls/ (tls.crt, tls.key), readable by
+# UID 65532, and adjust ./examples/compose-pqproxy.json if needed.
+
+services:
+  legacy-app:
+    # Stand-in for your application; replace with your image.
+    image: nginxdemos/hello:plain-text
+    # No "ports:" here: the app is not exposed directly.
+    networks: [backend]
+
+  pqproxy:
+    build: .
+    depends_on: [legacy-app]
+    command: ["-config", "/etc/pqproxy/pqproxy.json"]
+    ports:
+      # Unprivileged port inside the container; map 443 on the host if needed:
+      # - "443:8443"
+      - "8443:8443"
+    volumes:
+      - ./examples/compose-pqproxy.json:/etc/pqproxy/pqproxy.json:ro
+      - ./tls:/etc/pqproxy/tls:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend, frontend]
+    restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  frontend: {}

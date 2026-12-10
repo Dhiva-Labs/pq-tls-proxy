@@ -1,0 +1,23 @@
+# Build output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Local Go build cache used by the containerized Makefile targets
+/.gocache/
+
+# Never commit key material or local configs
+*.key
+*.pem
+*.crt
+!examples/**/*.example.pem
+/pqproxy.json
+.env
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

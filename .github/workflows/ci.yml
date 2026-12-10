@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "These files need gofmt:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test -race
+        run: go test -race -count=1 ./...
+
+      - name: build static binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go build -trimpath -o bin/pqproxy ./cmd/pqproxy
+          ./bin/pqproxy version | grep -q "X25519MLKEM768 available"
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: docker build
+        run: docker build --build-arg VERSION=ci -t pqproxy:ci .
+
+      - name: image runs as non-root and reports PQ support
+        run: |
+          test "$(docker image inspect -f '{{.Config.User}}' pqproxy:ci)" = "65532:65532"
+          docker run --rm pqproxy:ci version | grep -q "X25519MLKEM768 available"

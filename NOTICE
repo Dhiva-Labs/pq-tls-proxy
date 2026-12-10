@@ -1,0 +1,6 @@
+pq-tls-proxy
+Copyright 2026 Dhiva Labs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is built with the Go standard library (BSD-3-Clause, Copyright The Go Authors)
+and has no third-party Go module dependencies.
